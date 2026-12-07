@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#101613">
+  <title>VÉRTICE — Survival Horror</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="game-root"></div>
+  <div id="loading" class="overlay">
+    <div class="loading-mark">V</div>
+    <div class="loading-title">VÉRTICE</div>
+    <div class="loading-sub">CARREGANDO A FLORESTA</div>
+    <div class="loading-track"><i id="loading-bar"></i></div>
+    <div id="loading-status">Preparando terreno...</div>
+  </div>
+  <div id="hud" class="hud hidden">
+    <div class="brand">VÉRTICE <span>FIELD BUILD 0.1</span></div>
+    <div class="readout"><b id="region">MATA FECHADA</b><span id="coords">X 0 · Z 0</span></div>
+    <div class="hint" id="hint">WASD mover · Mouse olhar · Shift acelerar · Arraste na tela para observar</div>
+    <div class="crosshair"></div>
+    <div class="mobile-help">Arraste para olhar • Use o controle à esquerda para se deslocar</div>
+    <div id="stick" class="stick"><div id="stick-knob"></div></div>
+    <div class="phase-tag">FASE 1 / FUNDAÇÃO 3D</div>
+  </div>
+  <div id="error" class="overlay error hidden"></div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
