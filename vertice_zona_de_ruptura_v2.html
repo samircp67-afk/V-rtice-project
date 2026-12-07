@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VÉRTICE | Zona de Ruptura</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111a17;font-family:Arial,Helvetica,sans-serif;color:#fff;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:0 1px 3px #000}
+.panel{background:linear-gradient(135deg,#101b1adf,#101b1a9e);border:1px solid #b9d0c34d;box-shadow:0 6px 24px #0005;backdrop-filter:blur(7px)}
+.topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{padding:10px 14px;min-width:170px}.brand b{font-size:17px;letter-spacing:.16em}.brand small{display:block;font-size:9px;letter-spacing:.18em;color:#a9c5b4;margin-top:3px}
+.stats{padding:10px 14px;text-align:right;font-size:11px}.stats strong{font-size:17px}
+#minimap{width:124px;height:124px;border-radius:50%;border:2px solid #e0e9d6;background:#172c22d9;overflow:hidden;margin-left:10px}
+#minimap canvas{width:100%;height:100%}
+.bottom{position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-between}
+.health{width:210px;padding:11px 13px}.smallcap{font-size:9px;letter-spacing:.17em;color:#b5c9bc;font-weight:bold}.hptext{font-size:20px;font-weight:900;margin-top:3px}.bar{height:7px;background:#34453d;margin-top:6px;border:1px solid #ffffff2b}.bar span{display:block;height:100%;background:linear-gradient(90deg,#7da95f,#c5e6a0);width:100%}
+.weapon{padding:12px 17px;text-align:right;min-width:190px}.weapon .name{font-size:20px;font-weight:900;letter-spacing:.04em}.weapon .meta{font-size:9px;letter-spacing:.15em;color:#b5c9bc}.ammo{font-size:19px;font-weight:900;margin-top:3px}.ammo span{font-size:11px;color:#aebfb5}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24px;height:24px;opacity:.92}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#eff7e9;box-shadow:0 0 3px #000}#crosshair:before{width:2px;height:18px;left:11px;top:3px}#crosshair:after{height:2px;width:18px;left:3px;top:11px}
+#notice{position:absolute;top:155px;left:16px;padding:8px 11px;font-size:10px;letter-spacing:.08em}
+#controls{display:none;position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:26px;bottom:35px;width:140px;height:140px;border-radius:50%;border:1px solid #d8e8d36b;background:#0b171b72;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:43px;top:43px;width:52px;height:52px;border-radius:50%;background:#d4e6c58c;border:1px solid #f5fff0aa;box-shadow:0 2px 10px #0005}
+.action{position:absolute;right:22px;bottom:34px;display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+.ctrl{width:60px;height:60px;border-radius:50%;border:1px solid #dbe8d879;background:#10201edb;color:#f3f8ef;font-weight:800;font-size:9px;letter-spacing:.06em;touch-action:none;box-shadow:0 4px 12px #0006}
+.ctrl.fire{width:78px;height:78px;background:#a84e3bdc;border-color:#f6c9b6;font-size:11px}
+.ctrl.med{background:#477b54d9}.ctrl.run{position:absolute;right:22px;bottom:145px;width:58px;height:58px}
+.ctrl.aim{background:#314b55d9}
+#toast{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;background:#0c1918e8;border:1px solid #d2e4c65c;font-size:12px;font-weight:800;letter-spacing:.13em;display:none}
+#spawnfade{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;z-index:3;animation:fadeout 2.8s ease forwards}
+@keyframes fadeout{0%{opacity:1}65%{opacity:.75}100%{opacity:0}}
+@media(min-width:850px){#controls{display:none!important}#notice{top:auto;bottom:105px}.topbar{top:18px;left:18px;right:18px}}
+</style></head>
+<body><div id="game"></div><div id="spawnfade"></div>
+<div id="hud">
+<div class="topbar"><div class="brand panel"><b>VÉRTICE</b><small>ZONA DE RUPTURA / 01</small></div><div style="display:flex;align-items:flex-start"><div class="stats panel"><div class="smallcap">COMBATENTES</div><strong id="alive">32</strong><div style="margin-top:5px;color:#a9c5b4">ALVO: SOBREVIVER</div></div><div id="minimap"><canvas id="map" width="124" height="124"></canvas></div></div></div>
+<div id="notice" class="panel">M4A1 EQUIPADA<br>ÁREA DE OPERAÇÃO: VÉRTICE</div>
+<div id="crosshair"></div>
+<div class="bottom"><div class="health panel"><div class="smallcap">VITALIDADE</div><div class="hptext"><span id="hp">100</span><span style="font-size:11px;color:#a9c5b4"> / 100</span></div><div class="bar"><span id="hpbar"></span></div></div><div class="weapon panel"><div class="meta">RIFLE DE ASSALTO</div><div class="name">M4A1</div><div class="ammo"><span id="ammo">30</span> <span>/ ∞</span></div></div></div>
+</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button class="ctrl run" id="run">CORRER</button><div class="action"><button class="ctrl med" id="med">KIT<br>MÉDICO</button><button class="ctrl aim" id="aim">MIRAR</button><button class="ctrl" id="jump">PULAR</button><button class="ctrl fire" id="fire">DISPARAR</button></div></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6bdb1);scene.fog=new THREE.FogExp2(0xa6bdb1,.0021);
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f1ff,0x3e4933,2.25));const sun=new THREE.DirectionalLight(0xffe3b7,3.3);sun.position.set(-120,170,80);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-190;sun.shadow.camera.right=190;sun.shadow.camera.top=190;sun.shadow.camera.bottom=-190;scene.add(sun);
+const M=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={grass:M(0x536f46),grass2:M(0x698553),soil:M(0x9a8769),road:M(0x464e49),roadedge:M(0x8d927d),plaster:M(0xc3bba6),plaster2:M(0x9bafa2),roof:M(0x354844),roof2:M(0x62574b),wood:M(0x765a3e),glass:M(0x2e5960,.25),metal:M(0x364b4b,.45),dark:M(0x1d2929),leaf:M(0x355b3d),leaf2:M(0x53784a),rock:M(0x77796f),sand:M(0xc5ae7c),med:M(0xeeeece)};
+function height(x,z){return 2.6*Math.sin(x*.021)*Math.cos(z*.026)+1.5*Math.sin(z*.043+x*.014)+Math.max(0,Math.sin((x+z)*.016))*4}
+const terrain=new THREE.PlaneGeometry(520,520,170,170);terrain.rotateX(-Math.PI/2);let a=terrain.attributes.position;for(let i=0;i<a.count;i++){let x=a.getX(i),z=a.getZ(i);a.setY(i,height(x,z));}terrain.computeVertexNormals();let land=new THREE.Mesh(terrain,mats.grass);land.receiveShadow=true;scene.add(land);
+function meshBox(x,y,z,w,h,d,material,rot=0){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y+h/2,z);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function road(points,w=8){let s=new THREE.Shape();s.moveTo(points[0][0],points[0][1]);points.slice(1).forEach(p=>s.lineTo(p[0],p[1]));let g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);let o=new THREE.Mesh(g,mats.road);o.position.y=.22;o.receiveShadow=true;scene.add(o);let g2=new THREE.ShapeGeometry(s);g2.rotateX(-Math.PI/2);let edge=new THREE.Mesh(g2,mats.roadedge);edge.scale.set(1.07,1,1.07);edge.position.y=.16;scene.add(edge)}
+// Map regions: Avelã fishing town, Alto Vale hamlet, old power station, terraced orchard.
+road([[-250,-130],[-190,-112],[-130,-80],[-70,-48],[-10,-20],[55,15],[120,42],[190,88],[250,135]],10);
+road([[-90,-62],[-82,-122],[-40,-166],[18,-208]],7);road([[15,-18],[2,52],[-35,112],[-78,178]],7);road([[120,42],[142,-12],[184,-40],[238,-30]],7);road([[-150,-91],[-170,-35],[-205,18]],6);
+// shore and lake
+let lake=new THREE.Mesh(new THREE.CircleGeometry(38,64),M(0x3e7881,.23));lake.rotation.x=-Math.PI/2;lake.position.set(194,height(194,156)-1.0,156);scene.add(lake);
+for(let i=0;i<6;i++)meshBox(155+i*13,height(155+i*13,155),155,12,.4,3,mats.wood);
+// houses with facade, windows, roof forms and trim
+function house(x,z,w,d,h,kind=0,rot=0){let y=height(x,z);meshBox(x,y,z,w,h,d,kind===2?mats.plaster2:mats.plaster,rot);
+let roofmat=kind===1?mats.roof2:mats.roof;
+meshBox(x,y+h,z,w+1,.35,d+1,roofmat,rot);
+if(kind===0){meshBox(x,y+h+.45,z,w*.62,.55,d+1.4,roofmat,rot);meshBox(x,y+h+.72,z,w*.08,.7,d+1.5,roofmat,rot)}
+if(kind===2){meshBox(x,y+h+.55,z,w*.9,.65,d*.9,mats.metal,rot);for(let k=-1;k<=1;k++)meshBox(x+k*w*.24,y+h+1.1,z,w*.08,.55,d*.8,mats.roadedge,rot)}
+// front side details
+let frontZ=z+d/2+.08;meshBox(x,y+1.25,frontZ,1.05,2.5,.15,mats.dark,rot);
+for(let s of [-1,1]){meshBox(x+s*w*.27,y+h*.53,frontZ,1.3,1.05,.12,mats.glass,rot);meshBox(x+s*w*.27,y+h*.53,frontZ+.08,.12,1.15,.1,mats.plaster2,rot)}
+meshBox(x,y+.15,frontZ+.14,w*.8,.15,.25,mats.wood,rot);
+if(kind!==2){meshBox(x-w*.32,y+h*.25,z-d/2-.08,w*.13,.65,.18,mats.wood,rot);meshBox(x+w*.32,y+h*.25,z-d/2-.08,w*.13,.65,.18,mats.wood,rot)}
+// foundation and steps
+meshBox(x,y-.25,z,w+1,.35,d+1,mats.roadedge,rot);meshBox(x,y+.05,z+d/2+.8,2.4,.25,1.5,mats.roadedge,rot)}
+// dense but organized settlements
+for(let i=0;i<17;i++){let x=-166+(i%5)*20+Math.random()*3,z=-119+Math.floor(i/5)*23+Math.random()*3;house(x,z,11+Math.random()*4,10+Math.random()*3,5+Math.random()*2,i%6===0?1:0,Math.random()*.2)}
+for(let i=0;i<11;i++){let x=-67+(i%4)*22,z=105+Math.floor(i/4)*22;house(x,z,12,10,4.8,i%5===0?1:0,Math.random()*.15)}
+for(let i=0;i<10;i++){let x=111+(i%4)*23,z=-45+Math.floor(i/4)*27;house(x,z,15,13,7,i%3===0?2:1,Math.random()*.08)}
+// signature landmarks: radio tower, grain silos, greenhouse, cliff lookout
+function cyl(x,z,r,h,material){let o=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,h,12),material);o.position.set(x,height(x,z)+h/2,z);o.castShadow=true;scene.add(o)}
+cyl(-18,-28,3,21,mats.metal);meshBox(-18,height(-18,-28)+21,-28,9,2,9,mats.dark);
+cyl(154,-24,5,17,mats.plaster2);cyl(171,-24,5,17,mats.plaster2);
+for(let i=0;i<4;i++){let x=34+i*12,z=142+(i%2)*15;meshBox(x,height(x,z),z,10,1,14,mats.wood);meshBox(x,height(x,z)+1,z,10,.2,14,mats.roof2)}
+// trees: trunks and clustered faceted canopy; avoid center settlement too densely
+function tree(x,z,s=1){let y=height(x,z);let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.38*s,3.2*s,7),mats.wood);trunk.position.set(x,y+1.6*s,z);trunk.castShadow=true;scene.add(trunk);for(let k=0;k<3;k++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry((2.15-k*.25)*s,1),k%2?mats.leaf:mats.leaf2);crown.position.set(x,y+(3.2+k*.85)*s,z);crown.castShadow=true;scene.add(crown)}}
+for(let i=0;i<360;i++){let x=(Math.random()-.5)*490,z=(Math.random()-.5)*490;let nearTown=Math.hypot(x+115,z+75)<52||Math.hypot(x+25,z-120)<43||Math.hypot(x-150,z+15)<52;if(!nearTown)tree(x,z,.55+Math.random()*1.05)}
+// rocks and fence lines as environmental dressing
+for(let i=0;i<70;i++){let x=(Math.random()-.5)*470,z=(Math.random()-.5)*470;let o=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*2.1,0),mats.rock);o.position.set(x,height(x,z)+.6,z);o.rotation.set(Math.random(),Math.random(),Math.random());o.castShadow=true;scene.add(o)}
+for(let i=0;i<42;i++){let x=-180+Math.random()*360,z=-155+Math.random()*300;meshBox(x,height(x,z),z,2.6,.75,.16,mats.wood,Math.random()*Math.PI)}
+// Character with gear, tactical clothing and M4A1
+const player=new THREE.Group();scene.add(player);const skin=M(0x996b50),shirt=M(0x273d36),pants=M(0x303b42),boots=M(0x171d20),vest=M(0x56634e),helmet=M(0x344c43),rifle=M(0x1c2424,.45,.35),riflewood=M(0x5a4735);
+function part(parent,g,m,x,y,z){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+part(player,new THREE.CapsuleGeometry(.43,.95,5,9),shirt,0,1.48,0);part(player,new THREE.SphereGeometry(.34,14,12),skin,0,2.47,0);part(player,new THREE.SphereGeometry(.4,14,10),helmet,0,2.69,-.02);part(player,new THREE.BoxGeometry(.66,.72,.3),vest,0,1.55,.22);
+let legs=[],arms=[];for(let s of [-1,1]){let l=part(player,new THREE.CapsuleGeometry(.19,.7,4,8),pants,s*.23,.62,0);legs.push(l);part(player,new THREE.BoxGeometry(.34,.2,.48),boots,s*.23,.12,.12);let arm=part(player,new THREE.CapsuleGeometry(.15,.52,4,7),shirt,s*.52,1.72,-.1);arms.push(arm)}
+part(player,new THREE.BoxGeometry(.15,.15,1.2),rifle,.52,1.72,-.65);part(player,new THREE.BoxGeometry(.2,.2,.28),riflewood,.52,1.69,-.25);part(player,new THREE.CylinderGeometry(.04,.04,.48,8),rifle,.52,1.72,-1.38).rotation.x=Math.PI/2;
+player.position.set(-6,height(-6,0),0);
+const state={hp:100,ammo:30,vel:new THREE.Vector3(),ground:true,run:false,medkits:2};
+const bots=[],botBody=M(0x625348),botpants=M(0x343c3b),botSkin=M(0xa27b5d);
+function makeBot(x,z){let g=new THREE.Group();scene.add(g);part(g,new THREE.CapsuleGeometry(.4,.85,4,8),botBody,0,1.4,0);part(g,new THREE.SphereGeometry(.3,12,10),botSkin,0,2.32,0);for(let s of [-1,1])part(g,new THREE.CapsuleGeometry(.17,.62,4,6),botpants,s*.2,.55,0);part(g,new THREE.BoxGeometry(.12,.13,.85),rifle,.42,1.52,-.5);g.position.set(x,height(x,z),z);g.userData={hp:100,alive:true,last:0,phase:Math.random()*6.28};bots.push(g)}
+const areas=[[-122,-82],[-42,112],[142,-20],[43,132],[177,112],[-8,-22]];
+for(let i=0;i<31;i++){let c=areas[i%areas.length],a=Math.random()*Math.PI*2,r=13+Math.random()*23;makeBot(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r)}
+// medical and ammo loot with polished pickup pedestals
+const loot=[];function pickup(x,z,type){let y=height(x,z);let base=new THREE.Mesh(new THREE.CylinderGeometry(.65,.8,.3,10),mats.dark);base.position.set(x,y+.15,z);base.castShadow=true;scene.add(base);let pack=new THREE.Mesh(new THREE.BoxGeometry(.9,.65,.7),type==='med'?mats.med:mats.wood);pack.position.set(x,y+.65,z);pack.castShadow=true;scene.add(pack);if(type==='med'){let cross=part(pack,new THREE.BoxGeometry(.45,.12,.08),M(0x3e8250),0,0,.38);part(pack,new THREE.BoxGeometry(.12,.4,.08),M(0x3e8250),0,0,.38)}loot.push({x,z,type,mesh:base,pack,active:true})}
+for(let i=0;i<18;i++){let x=-180+Math.random()*360,z=-150+Math.random()*300;pickup(x,z,i%3===0?'ammo':'med')}
+let yaw=0,pitch=.12,started=true,fire=false,runTouch=false,aiming=false,stickV={x:0,y:0},lastFire=0,spawnT=0;const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='ShiftLeft'||e.code==='ShiftRight')state.run=true;if(e.code==='Space')jump();if(e.code==='KeyR')state.ammo=30});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code.startsWith('Shift'))state.run=false});
+function jump(){if(state.ground){state.vel.y=7.6;state.ground=false}}
+renderer.domElement.addEventListener('click',()=>{if(innerWidth>850&&started)renderer.domElement.requestPointerLock()});addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=Math.max(-.22,Math.min(.45,pitch-e.movementY*.0017))}});addEventListener('mousedown',e=>{if(e.button===0)fire=true});addEventListener('mouseup',()=>fire=false);
+const ray=new THREE.Raycaster();function shoot(){if(state.ammo<=0){state.ammo=30;return}state.ammo--;document.getElementById('ammo').textContent=state.ammo;let origin=player.position.clone().add(new THREE.Vector3(0,1.7,0)),dir=new THREE.Vector3(Math.sin(yaw),-pitch,-Math.cos(yaw)).normalize();let best=null,bd=95;for(let b of bots){if(!b.userData.alive)continue;let v=b.position.clone().add(new THREE.Vector3(0,1.35,0)).sub(origin),d=v.length(),ang=dir.angleTo(v.normalize());if(ang<(aiming?.045:.065)&&d<bd){best=b;bd=d}}if(best){best.userData.hp-=34;if(best.userData.hp<=0){best.userData.alive=false;scene.remove(best);document.getElementById('alive').textContent=1+bots.filter(b=>b.userData.alive).length}}}
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',1600)}
+function useMed(){if(state.medkits>0&&state.hp<100){state.medkits--;state.hp=Math.min(100,state.hp+45);document.getElementById('hp').textContent=state.hp;document.getElementById('hpbar').style.width=state.hp+'%';toast('KIT MÉDICO UTILIZADO')}}
+function botsUpdate(dt,t){for(let b of bots){if(!b.userData.alive)continue;let dx=player.position.x-b.position.x,dz=player.position.z-b.position.z,d=Math.hypot(dx,dz);if(d<92){b.rotation.y=Math.atan2(-dx,-dz);if(d>11){b.position.x+=dx/d*dt*1.15;b.position.z+=dz/d*dt*1.15}if(t-b.userData.last>5){b.userData.last=t;if(Math.random()<.24&&d<70){state.hp=Math.max(0,state.hp-7);document.getElementById('hp').textContent=state.hp;document.getElementById('hpbar').style.width=state.hp+'%';if(state.hp===0)toast('ELIMINADO')}}}else{b.position.x+=Math.sin(t*.28+b.userData.phase)*dt*.35;b.position.z+=Math.cos(t*.31+b.userData.phase)*dt*.35}b.position.y=height(b.position.x,b.position.z)}}
+function drawMap(){let c=document.getElementById('map').getContext('2d');c.clearRect(0,0,124,124);c.fillStyle='#243d2d';c.fillRect(0,0,124,124);c.strokeStyle='#8e9279';c.lineWidth=4;c.beginPath();c.moveTo(-4,89);c.lineTo(34,72);c.lineTo(62,57);c.lineTo(94,40);c.lineTo(128,20);c.stroke();c.fillStyle='#c7c3a8';for(let b of bots){if(!b.userData.alive)continue;let x=62+(b.position.x-player.position.x)*.25,z=62+(b.position.z-player.position.z)*.25;if(x>3&&x<121&&z>3&&z<121)c.fillRect(x,z,3,3)}c.fillStyle='#d9f0b5';c.beginPath();c.arc(62,62,4,0,Math.PI*2);c.fill();c.strokeStyle='#d9f0b5';c.beginPath();c.moveTo(62,62);c.lineTo(62+Math.sin(yaw)*14,62-Math.cos(yaw)*14);c.stroke()}
+let previous=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-previous)/1000,.035);previous=now;let t=now/1000;spawnT+=dt;
+// spawn cinematic starts low, rises and settles behind player
+let target=player.position.clone().add(new THREE.Vector3(0,1.6,0));let dist=aiming?4.5:6.4;let desired=new THREE.Vector3(target.x-Math.sin(yaw)*dist,target.y+2.15+pitch*4,target.z+Math.cos(yaw)*dist);if(spawnT<2.2){let k=1-spawnT/2.2;desired.y+=k*4.5;desired.z+=k*3.2}
+camera.position.lerp(desired,Math.min(1,dt*(spawnT<2.2?2.3:8)));camera.lookAt(target.clone().add(new THREE.Vector3(Math.sin(yaw)*2,pitch*3,-Math.cos(yaw)*2)));
+let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stickV.y,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stickV.x,l=Math.hypot(f,r);if(l>1){f/=l;r/=l}let moving=l>.08,fast=state.run||runTouch||keys.ShiftLeft||keys.ShiftRight,speed=fast?8.8:5.1;if(aiming)speed*=.68;let vx=(Math.sin(yaw)*f+Math.cos(yaw)*r)*speed,vz=(-Math.cos(yaw)*f+Math.sin(yaw)*r)*speed;state.vel.x+=(vx-state.vel.x)*Math.min(1,dt*7.5);state.vel.z+=(vz-state.vel.z)*Math.min(1,dt*7.5);player.position.x+=state.vel.x*dt;player.position.z+=state.vel.z*dt;state.vel.y-=19*dt;player.position.y+=state.vel.y*dt;let floor=height(player.position.x,player.position.z);if(player.position.y<floor){player.position.y=floor;state.vel.y=0;state.ground=true}player.rotation.y=yaw;legs[0].rotation.x=moving?Math.sin(now*.011)*(fast?1.15:.62):0;legs[1].rotation.x=-legs[0].rotation.x;arms[0].rotation.x=aiming?-.18:0;
+botsUpdate(dt,t);if(fire&&now-lastFire>(aiming?115:155)){lastFire=now;shoot()}for(let p of loot){if(!p.active)continue;if(Math.hypot(player.position.x-p.x,player.position.z-p.z)<2.4){p.active=false;scene.remove(p.mesh);scene.remove(p.pack);if(p.type==='med'){state.medkits++;toast('KIT MÉDICO COLETADO')}else{state.ammo=30;toast('MUNIÇÃO COLETADA')}document.getElementById('ammo').textContent=state.ammo}}
+drawMap();renderer.render(scene,camera)}
+// mobile controls
+let sid=null;const stick=document.getElementById('stick'),knob=document.getElementById('knob');stick.addEventListener('pointerdown',e=>{sid=e.pointerId;stick.setPointerCapture(sid);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===sid)stickMove(e)});function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y),max=45;if(d>max){x=x/d*max;y=y/d*max}stickV={x:x/max,y:y/max};knob.style.transform=`translate(${x}px,${y}px)`}function reset(){sid=null;stickV={x:0,y:0};knob.style.transform='translate(0,0)'}stick.addEventListener('pointerup',reset);stick.addEventListener('pointercancel',reset);
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire=true});document.getElementById('fire').addEventListener('pointerup',()=>fire=false);document.getElementById('fire').addEventListener('pointercancel',()=>fire=false);document.getElementById('run').addEventListener('pointerdown',()=>runTouch=true);document.getElementById('run').addEventListener('pointerup',()=>runTouch=false);document.getElementById('jump').addEventListener('pointerdown',jump);document.getElementById('med').addEventListener('pointerdown',useMed);document.getElementById('aim').addEventListener('pointerdown',()=>aiming=!aiming);
+// touch look drag on right half of screen
+let look=null,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{if(innerWidth<=850&&e.clientX>innerWidth*.43){look=e.pointerId;lx=e.clientX;ly=e.clientY}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===look){yaw-=(e.clientX-lx)*.005;pitch=Math.max(-.22,Math.min(.45,pitch-(e.clientY-ly)*.0035));lx=e.clientX;ly=e.clientY}});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===look)look=null});
+function requestImmersive(){if(document.fullscreenElement)return;let fn=document.documentElement.requestFullscreen;if(fn)fn.call(document.documentElement).catch(()=>{});document.removeEventListener('pointerdown',requestImmersive);document.removeEventListener('touchstart',requestImmersive)}document.addEventListener('pointerdown',requestImmersive,{once:true});document.addEventListener('touchstart',requestImmersive,{once:true,passive:true});
+document.getElementById('hud').style.display='block';document.getElementById('controls').style.display=innerWidth<=850?'block':'none';requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);document.getElementById('controls').style.display=innerWidth<=850?'block':'none'});
+</script></body></html>

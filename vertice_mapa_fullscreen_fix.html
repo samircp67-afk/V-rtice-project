@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VÉRTICE — Mundo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#16251d;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(9,22,13,.38);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(2px);touch-action:none;z-index:5}
+#knob{position:absolute;left:42px;top:42px;width:56px;height:56px;border-radius:50%;background:rgba(230,239,220,.72);border:1px solid rgba(255,255,255,.75);box-shadow:0 2px 14px #0006}
+#look{position:fixed;right:0;top:0;width:60vw;height:100vh;touch-action:none;z-index:3}
+#hint{position:fixed;right:15px;bottom:max(25px,env(safe-area-inset-bottom));color:#fff9;font:10px system-ui;text-shadow:0 1px 5px #000;pointer-events:none;z-index:4}
+#tap{position:fixed;inset:0;z-index:6;display:none;background:#0000}
+</style>
+</head>
+<body>
+<div id="joy"><div id="knob"></div></div><div id="look"></div><div id="hint">ARRASTE PARA OLHAR 360°</div><div id="tap"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9dbdc9);
+scene.fog=new THREE.Fog(0xb4c7c6,180,1350);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,3500);
+camera.position.set(0,12,35);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x46502d,2.0));
+const sun=new THREE.DirectionalLight(0xffe4b9,2.8);sun.position.set(-220,380,160);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hash(x,z){let n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n)}
+function H(x,z){let hills=Math.sin(x*.013)*4+Math.cos(z*.012)*3+Math.sin((x+z)*.022)*1.6;let dry=clamp((x-180)/500,0,1)*(Math.sin(x*.02+z*.008)*6);return hills+dry}
+function biome(x){return x<-180?0:x>260?2:1}
+// high resolution colored heightfield
+const terrainGeo=new THREE.PlaneGeometry(2200,2200,260,260);terrainGeo.rotateX(-Math.PI/2);
+const pa=terrainGeo.attributes.position,col=[];
+const forest=new THREE.Color(0x294e32),field=new THREE.Color(0x718b45),desert=new THREE.Color(0xb69a68);
+for(let i=0;i<pa.count;i++){let x=pa.getX(i),z=pa.getZ(i),y=H(x,z);pa.setY(i,y);let c=(biome(x)===0?forest:biome(x)===2?desert:field).clone();let n=(hash(Math.floor(x/3),Math.floor(z/3))-.5)*.2;c.offsetHSL(n*.2,n*.25,n);col.push(c.r,c.g,c.b)}
+terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));terrainGeo.computeVertexNormals();
+const ground=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
+// handmade procedural noise ground map
+const texCanvas=document.createElement('canvas');texCanvas.width=texCanvas.height=256;const cx=texCanvas.getContext('2d');cx.fillStyle='#777';cx.fillRect(0,0,256,256);for(let i=0;i<16000;i++){let v=80+Math.random()*150;cx.fillStyle=`rgba(${v},${v},${v},${Math.random()*.15})`;cx.fillRect(Math.random()*256,Math.random()*256,1,1)}const texture=new THREE.CanvasTexture(texCanvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(42,42);texture.colorSpace=THREE.SRGBColorSpace;ground.material.map=texture;ground.material.needsUpdate=true;
+// river visible from start and winding across the landscape
+const water=new THREE.MeshStandardMaterial({color:0x438d9b,roughness:.19,metalness:.12});
+let riverPoints=[];for(let x=-1050;x<=1050;x+=10){let z=Math.sin(x*.005)*48+Math.sin(x*.014)*22;riverPoints.push(new THREE.Vector3(x,H(x,z)+.25,z))}
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(riverPoints),400,5,9,false),water));
+// forest trees, varied crown clusters
+const bark=new THREE.MeshStandardMaterial({color:0x4c3926,roughness:1}),leafColors=[0x1e422b,0x2b5633,0x3b653b,0x547743].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.95}));
+const windTrees=[];
+function makeTree(x,z,s,b){const g=new THREE.Group();g.position.set(x,H(x,z),z);g.scale.setScalar(s);scene.add(g);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.36,5.6,8),bark);trunk.position.y=2.8;trunk.castShadow=true;g.add(trunk);
+if(b===2){const crown=new THREE.Mesh(new THREE.ConeGeometry(2.6,6,7),new THREE.MeshStandardMaterial({color:0x90764e,roughness:1}));crown.position.y=6.7;g.add(crown)}
+else{let count=b===0?5:3;for(let k=0;k<count;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.3+(count-k)*.3,1),leafColors[Math.floor(hash(x+k,z)*4)]);crown.scale.set(1.3,.95,1.15);crown.position.set(Math.sin(k*2.3)*1.5,4.2+k*.9,Math.cos(k*2.3)*1.3);crown.castShadow=true;g.add(crown)}}
+windTrees.push({g,p:hash(x,z)*6,a:b===2?.012:.025})}
+for(let i=0;i<1900;i++){let x=(hash(i,1)-.5)*2100,z=(hash(i,3)-.5)*2100,b=biome(x);let density=b===0?1:b===1?.24:.09;if(hash(i,4)>density)continue;makeTree(x,z,.7+hash(i,5)*1.25,b)}
+// grass in the nearby open area
+const grassGeo=new THREE.ConeGeometry(.12,1.15,3);grassGeo.translate(0,.57,0);const grassMat=new THREE.MeshStandardMaterial({color:0x82994d,roughness:1});const grass=new THREE.InstancedMesh(grassGeo,grassMat,14000);const dummy=new THREE.Object3D();let count=0;for(let i=0;i<14000;i++){let x=(hash(i,11)-.5)*1300,z=(hash(i,12)-.5)*1300;if(biome(x)!==1)continue;dummy.position.set(x,H(x,z)+.1,z);dummy.rotation.y=hash(i,13)*6.28;let s=.4+hash(i,14);dummy.scale.set(s,s,s);dummy.updateMatrix();grass.setMatrixAt(count++,dummy.matrix)}grass.count=count;scene.add(grass);
+// tiny village silhouettes with pitched roofs
+const wall=new THREE.MeshStandardMaterial({color:0xa58f70,roughness:1}),roof=new THREE.MeshStandardMaterial({color:0x43352a,roughness:1});
+function house(x,z){let g=new THREE.Group();g.position.set(x,H(x,z),z);scene.add(g);let w=5+hash(x,z)*3,d=4+hash(z,x)*2;let body=new THREE.Mesh(new THREE.BoxGeometry(w,3,d),biome(x)===2?wall:bark);body.position.y=1.5;body.castShadow=true;g.add(body);let top=new THREE.Mesh(new THREE.ConeGeometry(w*.78,2.6,4),roof);top.rotation.y=Math.PI/4;top.position.y=4;top.scale.z=d/w;top.castShadow=true;g.add(top)}
+for(let v=0;v<11;v++){let x=(hash(v,80)-.5)*1600,z=(hash(v,81)-.5)*1600;for(let j=0;j<5+Math.floor(hash(v,82)*6);j++)house(x+(hash(v,j+100)-.5)*45,z+(hash(v,j+200)-.5)*45)}
+// spectator starts in the world, low enough to read the landscape
+camera.position.set(0,13,28);let yaw=0,pitch=-.12;
+camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+// Mobile analog movement
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let jx=0,jy=0,active=false;
+function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=43,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}jx=dx/max;jy=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();active=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(active)joyMove(e)});function release(){active=false;jx=jy=0;knob.style.transform='translate(0,0)'}joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);
+// 360 look: drag anywhere on right half
+const look=document.getElementById('look');let lookOn=false,lastX=0,lastY=0;
+look.addEventListener('pointerdown',e=>{lookOn=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!lookOn)return;yaw-=(e.clientX-lastX)*.005;pitch=clamp(pitch-(e.clientY-lastY)*.004,-1.45,1.45);lastX=e.clientX;lastY=e.clientY});look.addEventListener('pointerup',()=>lookOn=false);look.addEventListener('pointercancel',()=>lookOn=false);
+// Try fullscreen on first interaction; browser requires user gesture
+let full=false;function requestFull(){if(full)return;full=true;const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}
+document.addEventListener('pointerdown',requestFull,{once:true});
+const keys={};addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+let last=performance.now(),time=0;function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-last)/1000,.04);last=now;time+=dt;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let speed=keys.ShiftLeft?110:48;let mx=jx+(keys.KeyD?1:0)-(keys.KeyA?1:0),my=-jy+(keys.KeyW?1:0)-(keys.KeyS?1:0);camera.position.addScaledVector(forward,my*speed*dt);camera.position.addScaledVector(right,mx*speed*dt);camera.position.y+=(keys.Space?1:0)-(keys.ControlLeft?1:0);camera.position.y=clamp(camera.position.y,4,240);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+for(const tr of windTrees){tr.g.rotation.z=Math.sin(time*1.2+tr.p)*tr.a;tr.g.rotation.x=Math.cos(time*.8+tr.p)*tr.a*.5}
+const day=(Math.sin(time*.018)+1)/2;sun.intensity=.65+day*2.2;sun.position.set(Math.cos(time*.018)*500,220+day*420,180);scene.background.setHSL(.56,.25,.25+day*.38);scene.fog.color.copy(scene.background);renderer.render(scene,camera)}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>

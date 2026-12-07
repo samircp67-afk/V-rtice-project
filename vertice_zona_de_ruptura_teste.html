@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VÉRTICE — Zona de Ruptura</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101615;font-family:system-ui,Arial;color:#edf3ef;touch-action:none}
+#game{position:absolute;inset:0}canvas{display:block}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.48) 100%)}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.panel{background:rgba(9,15,14,.72);border:1px solid rgba(190,210,198,.23);backdrop-filter:blur(7px);border-radius:9px;padding:8px 11px;box-shadow:0 4px 18px #0004}
+#brand{font-weight:900;letter-spacing:2px;font-size:15px}#brand small{display:block;font-size:8px;letter-spacing:2.5px;color:#a5b9ac;margin-top:2px}
+#status{font-size:11px;text-align:right;line-height:1.65;color:#d3ddd6}
+#stats{position:absolute;left:12px;bottom:16px;width:190px;pointer-events:none}
+.statrow{display:flex;align-items:center;gap:7px;font-size:10px;margin:5px 0;color:#dce5df}
+.bar{height:7px;background:#26322d;border-radius:4px;overflow:hidden;flex:1;border:1px solid #ffffff18}.fill{height:100%;width:100%;background:#77d28b}
+#health .fill{background:linear-gradient(90deg,#3aaf72,#89e2a0)}#armor .fill{background:linear-gradient(90deg,#4b8fc7,#85c7f4)}
+#ammo{font-size:22px;font-weight:800;letter-spacing:1px}#ammo small{font-size:10px;color:#aebbb3;font-weight:500}
+#weapon{position:absolute;right:14px;bottom:16px;text-align:right;pointer-events:none}
+#weaponname{font-size:11px;letter-spacing:2px;font-weight:800}
+#message{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:2px;font-weight:800;color:#e9f5ed;text-shadow:0 2px 8px #000;pointer-events:none;text-align:center}
+#cross{position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;opacity:.9}
+#cross:before,#cross:after{content:"";position:absolute;background:#f2f6ee;box-shadow:0 0 3px #000}
+#cross:before{width:2px;height:20px;left:11px;top:2px}#cross:after{height:2px;width:20px;left:2px;top:11px}
+#hit{position:absolute;inset:0;border:0 solid #f5f4e5;pointer-events:none}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:65px;width:128px;height:128px;border-radius:50%;background:#d7e5db12;border:1px solid #dce9df4d;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:37px;top:37px;width:54px;height:54px;border-radius:50%;background:#c5d8cb3b;border:1px solid #dce9df8a;box-shadow:inset 0 0 10px #fff1}
+.actions{position:absolute;right:17px;bottom:68px;display:grid;grid-template-columns:58px 68px;grid-template-rows:58px 68px 55px;gap:9px;align-items:center;pointer-events:auto}
+.action{border:1px solid #d8e5db55;background:linear-gradient(145deg,#202d27d9,#101713e8);border-radius:17px;color:#eef5ef;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;letter-spacing:.7px;box-shadow:0 5px 15px #0005;touch-action:none;user-select:none}
+.action svg{width:27px;height:27px;stroke:#e8f1ea;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fire{grid-column:2;grid-row:2;width:68px;height:68px;border-radius:50%;border:2px solid #dbe7dc99;background:radial-gradient(circle,#b43e34d9,#5e211dd9);box-shadow:0 0 0 5px #c64d3822,0 7px 18px #0008}
+#fire svg{width:32px;height:32px}
+#reload{grid-column:1;grid-row:2}#jump{grid-column:2;grid-row:1}#crouch{grid-column:1;grid-row:1}#med{grid-column:1;grid-row:3}#aim{grid-column:2;grid-row:3}
+#map{position:absolute;right:12px;top:85px;width:112px;height:112px;border:1px solid #b9cbbf65;border-radius:8px;background:#101b17d9;overflow:hidden;pointer-events:none}
+#map canvas{width:100%;height:100%}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:9px;letter-spacing:1px;color:#c4d0c7b8;white-space:nowrap;pointer-events:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#09100ddd,#17201bd9);z-index:10;text-align:center;padding:25px}
+#overlay h1{font-size:clamp(30px,8vw,64px);letter-spacing:5px;margin:0;color:#e9f1eb;text-shadow:0 4px 24px #000}
+#overlay .sub{font-size:11px;letter-spacing:3px;color:#9eafa4;margin:10px 0 28px}
+#start{border:1px solid #b9d0bf88;background:#d6e4da;color:#142019;padding:14px 28px;border-radius:5px;font-weight:900;letter-spacing:2px;font-size:12px}
+#overlay .foot{font-size:10px;color:#7e9185;margin-top:18px;line-height:1.7}
+@media(min-width:800px){#stick{left:36px;bottom:38px} .actions{right:35px;bottom:38px}#stats{left:24px;bottom:24px}#weapon{right:24px;bottom:24px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="top"><div class="panel" id="brand">VÉRTICE <small>ZONA DE RUPTURA</small></div><div class="panel" id="status">OPERAÇÃO: LINHA MORTA<br>ALVOS RESTANTES: <b id="left">31</b><br>FPS: <b id="fps">--</b></div></div>
+<div id="map"><canvas id="mapcanvas" width="112" height="112"></canvas></div>
+<div id="cross"></div><div id="message">ÁREA HOSTIL · ELIMINE OS ALVOS</div>
+<div id="stats" class="panel"><div class="statrow">VIDA <div class="bar" id="health"><div class="fill" id="hpfill"></div></div><b id="hpnum">100</b></div><div class="statrow">COLETE <div class="bar" id="armor"><div class="fill" id="armfill" style="width:65%"></div></div><b>65</b></div></div>
+<div id="weapon"><div id="weaponname">M4A1 · ASSALTO</div><div id="ammo">30 <small>/ 120</small></div></div>
+<div id="controls">
+<div id="stick"><div id="nub"></div></div>
+<div class="actions">
+<div class="action" id="crouch" aria-label="Agachar"><svg viewBox="0 0 32 32"><circle cx="17" cy="6" r="3"/><path d="M14 12l-5 7 7 2 4-5 5 4M16 21l-3 7M21 20l5 7"/></svg></div>
+<div class="action" id="jump"><svg viewBox="0 0 32 32"><path d="M5 22l11-12 11 12M16 10v17"/></svg></div>
+<div class="action" id="reload"><svg viewBox="0 0 32 32"><path d="M25 12a10 10 0 0 0-17-3L5 12M5 5v7h7M7 20a10 10 0 0 0 17 3l3-3m0 7v-7h-7"/></svg></div>
+<div class="action" id="fire"><svg viewBox="0 0 32 32"><path d="M4 12h15l4 4-4 4H4zM23 14l5-3M24 16h5M23 18l5 3"/><path d="M9 12V9h5v3M9 20v3h5v-3"/></svg></div>
+<div class="action" id="med"><svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="4"/><path d="M16 10v12M10 16h12"/></svg></div>
+<div class="action" id="aim"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="3"/><path d="M16 2v5M16 25v5M2 16h5M25 16h5"/></svg></div>
+</div></div>
+<div id="hint">TOQUE NO LADO ESQUERDO PARA MOVER · ARRASTE A TELA PARA GIRAR</div>
+<div id="overlay"><div><h1>VÉRTICE</h1><div class="sub">ZONA DE RUPTURA · TESTE DE COMBATE</div><button id="start">ENTRAR NA OPERAÇÃO</button><div class="foot">Protótipo de teste · mapa original em construção<br>Controles touch e teclado</div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+'use strict';
+const root=document.getElementById('game'), overlay=document.getElementById('overlay');
+if(!window.THREE){document.getElementById('message').textContent='Falha ao carregar Three.js (verifique a conexão)';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x87958a);scene.fog=new THREE.FogExp2(0x87958a,.0065);
+const camera=new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,420);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcbd9d0,0x394139,2.0));
+const sun=new THREE.DirectionalLight(0xffe7c8,2.1);sun.position.set(-65,95,42);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-95;sun.shadow.camera.right=95;sun.shadow.camera.top=95;sun.shadow.camera.bottom=-95;scene.add(sun);
+const mat=(c,r=.9,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const groundMat=mat(0x5b6659), roadMat=mat(0x343a36), concrete=mat(0x77786e), dark=mat(0x343b37), rust=mat(0x704a36), sand=mat(0x8b806b), green=mat(0x3e5742), leaf=mat(0x263b2d), glass=mat(0x283b3b,.35), metal=mat(0x4c5752,.6,.3);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,360),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,material,rot=0){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+function cylinder(x,y,z,r1,r2,h,material,seg=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+// roads, lane damage and crater marks
+box(0,.03,0,13,.08,340,roadMat);box(0,.04,0,340,.08,13,roadMat);
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*270,z=(Math.random()-.5)*270;let crater=new THREE.Mesh(new THREE.CylinderGeometry(1.8+Math.random()*2,2.8+Math.random()*2,.12,14),dark);crater.position.set(x,.07,z);crater.rotation.x=0;scene.add(crater);}
+// rubble scatter
+for(let i=0;i<220;i++){let x=(Math.random()-.5)*310,z=(Math.random()-.5)*310;if(Math.abs(x)<9||Math.abs(z)<9)continue;let b=box(x,.2,z,.5+Math.random()*2,.25+Math.random()*1.2,.5+Math.random()*2,[concrete,dark,sand,rust][i%4],Math.random()*3);b.rotation.x=(Math.random()-.5)*.25;}
+// building clusters with damaged sections
+const pois=[[-65,-55,'PÁTIO FERROVIÁRIO'],[65,-62,'BAIRRO NORTE'],[-72,62,'POSTO AVANÇADO'],[68,65,'FÁBRICA'],[0,-95,'TORRE DE VIGIA'],[0,75,'DEPÓSITO']];
+function building(x,z,w,d,h,damage=false){box(x,h/2,z,w,h,d,concrete);box(x,h+.12,z,w+.3,.25,d+.3,dark);
+for(let side=-1;side<=1;side+=2){for(let y=2;y<h-1;y+=2.4){box(x+side*(w/2+.02),y,z,.12,.9,d*.65,glass);}}
+for(let i=0;i<8;i++){let rx=x+(Math.random()-.5)*w,rz=z+(Math.random()-.5)*d;box(rx,.35,rz,.8+Math.random()*1.4,.5+Math.random(),.8+Math.random(),[dark,rust,sand][i%3],Math.random()*2)}
+if(damage){box(x+w*.22,h*.35,z+d*.52,w*.35,h*.7,.5,dark);box(x-w*.3,h*.78,z-d*.2,w*.4,.3,d*.3,rust);}
+}
+for(const p of pois){const [cx,cz]=p;for(let i=0;i<5;i++){let x=cx+(Math.random()-.5)*27,z=cz+(Math.random()-.5)*27;building(x,z,8+Math.random()*8,7+Math.random()*8,5+Math.random()*8,true);}
+box(cx,1.2,cz+17,16,2.4,1.2,dark);box(cx-7,1.5,cz+18,1,3,1,rust);box(cx+7,1.5,cz+18,1,3,1,rust);
+}
+// broken fences, barricades, wrecked cars
+for(let i=0;i<45;i++){let x=(Math.random()-.5)*260,z=(Math.random()-.5)*260;if(Math.abs(x)<10||Math.abs(z)<10)continue;box(x,.75,z,3+Math.random()*4,1.5,.35,[dark,rust,concrete][i%3],Math.random()*3);}
+function car(x,z,rot){let g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(4.3,1.15,2.1),iMat(0x4b514a));body.position.y=.8;body.castShadow=true;g.add(body);const top=new THREE.Mesh(new THREE.BoxGeometry(2.1,.8,1.7),iMat(0x303a36));top.position.set(-.3,1.55,0);top.castShadow=true;g.add(top);for(let a of [-1,1])for(let b of [-1,1]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.25,12),iMat(0x151817));w.rotation.z=Math.PI/2;w.position.set(a*1.4,.45,b*.95);g.add(w);}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);return g}
+function iMat(c){return new THREE.MeshStandardMaterial({color:c,roughness:.85})}
+for(let i=0;i<17;i++)car((Math.random()-.5)*180,(Math.random()-.5)*180,Math.random()*3.14);
+// trees and dry vegetation
+for(let i=0;i<115;i++){let x=(Math.random()-.5)*300,z=(Math.random()-.5)*300;if(Math.abs(x)<12||Math.abs(z)<12)continue;cylinder(x,1.5,z,.25,.45,3,mat(0x514435));let crown=new THREE.Mesh(new THREE.ConeGeometry(1.6+Math.random()*1.4,4+Math.random()*2,7),leaf);crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown);}
+// character rig assembled as a human silhouette, facing forward -Z
+function makeSoldier(isPlayer=false){
+ const group=new THREE.Group();const skin=mat(isPlayer?0xb68c6c:0x9a785d), cloth=mat(isPlayer?0x4a5c4c:0x5b5549), vest=mat(0x303b32), pants=mat(0x343c35), boots=mat(0x1b211d), helmet=mat(isPlayer?0x46594a:0x5b6257), pack=mat(0x39453a);
+ function part(geo,ma,x,y,z){let o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o}
+ part(new THREE.CylinderGeometry(.32,.39,.9,9),cloth,0,1.45,0);
+ part(new THREE.BoxGeometry(.68,.62,.28),vest,0,1.48,-.12);
+ // visible chest pouches
+ for(let x of [-.2,0,.2])part(new THREE.BoxGeometry(.13,.18,.09),sand,x,1.48,-.29);
+ part(new THREE.CylinderGeometry(.13,.14,.22,8),skin,0,2.02,0);
+ part(new THREE.SphereGeometry(.22,12,10),skin,0,2.3,-.02);
+ part(new THREE.SphereGeometry(.245,12,8,0,Math.PI*2,0,Math.PI*.58),helmet,0,2.39,-.02);
+ // nose and face direction marker facing -Z
+ part(new THREE.BoxGeometry(.07,.1,.09),skin,0,2.27,-.22);
+ part(new THREE.BoxGeometry(.28,.07,.12),dark,0,2.17,-.2);
+ // backpack behind
+ part(new THREE.BoxGeometry(.42,.55,.25),pack,0,1.5,.24);
+ // arms and gloves
+ for(let s of [-1,1]){part(new THREE.CapsuleGeometry(.12,.48,4,8),cloth,s*.48,1.45,-.03).rotation.z=s*.18;part(new THREE.SphereGeometry(.13,8,8),boots,s*.53,1.12,-.12);
+ // legs
+ part(new THREE.CapsuleGeometry(.16,.56,4,8),pants,s*.2,.62,0);part(new THREE.BoxGeometry(.25,.18,.42),boots,s*.2,.18,-.08);
+ }
+ // rifle oriented forward
+ const gun=part(new THREE.BoxGeometry(.12,.13,.92),metal,.38,1.35,-.52);gun.rotation.x=-.04;
+ part(new THREE.BoxGeometry(.1,.25,.18),dark,.38,1.18,-.38);
+ group.userData={gun};return group;
+}
+const player=makeSoldier(true);player.position.set(0,0,0);player.scale.set(1,.02,1);scene.add(player);
+let spawnStart=performance.now();
+let yaw=0,pitch=.12,health=100,ammo=30,reserve=120,armor=65,alive=true,started=true,shooting=false,aiming=false,crouched=false,moveX=0,moveY=0,velocityY=0,grounded=true;
+const bots=[];
+for(let i=0;i<31;i++){let b=makeSoldier(false);let a=Math.random()*Math.PI*2,r=24+Math.random()*120;b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);b.rotation.y=Math.random()*Math.PI*2;scene.add(b);bots.push({mesh:b,hp:100,alive:true,cool:Math.random()*5,fireChance:.24,point:i%pois.length});}
+const loot=[];
+for(let i=0;i<28;i++){let x=(Math.random()-.5)*240,z=(Math.random()-.5)*240;let m=new THREE.Mesh(new THREE.BoxGeometry(.6,.6,.6),mat(i%3===0?0x5eaa77:0xc3a85d));m.position.set(x,.5,z);m.castShadow=true;scene.add(m);loot.push(m)}
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='Space'&&grounded){velocityY=7;grounded=false}if(e.code==='ShiftLeft')sprinting=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft')sprinting=false});
+let sprinting=false, lastX=0,lastY=0,lookPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-.5,Math.min(.75,pitch+dy*.003));});
+renderer.domElement.addEventListener('pointerup',e=>{if(lookPointer===e.pointerId)lookPointer=null});
+overlay.style.display='none';\nconst stick=document.getElementById('stick'),nub=document.getElementById('nub');let stickId=null,stickRect;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickRect=stick.getBoundingClientRect();moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
+function moveStick(e){let cx=stickRect.left+stickRect.width/2,cy=stickRect.top+stickRect.height/2,dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=42;if(l>max){dx=dx/l*max;dy=dy/l*max}moveX=dx/max;moveY=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+function stopStick(e){if(e.pointerId===stickId){stickId=null;moveX=moveY=0;nub.style.transform='translate(0,0)'}}stick.addEventListener('pointerup',stopStick);stick.addEventListener('pointercancel',stopStick);
+function bindHold(id,down,up=()=>{}){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);down()});el.addEventListener('pointerup',e=>{e.preventDefault();up()});el.addEventListener('pointercancel',up)}
+bindHold('fire',()=>shooting=true,()=>shooting=false);bindHold('aim',()=>aiming=true,()=>aiming=false);
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(grounded){velocityY=7;grounded=false}});
+document.getElementById('crouch').addEventListener('pointerdown',e=>{e.preventDefault();crouched=!crouched});
+document.getElementById('reload').addEventListener('pointerdown',e=>{e.preventDefault();reload()});
+document.getElementById('med').addEventListener('pointerdown',e=>{e.preventDefault();if(health<100){health=Math.min(100,health+35);document.getElementById('message').textContent='KIT MÉDICO UTILIZADO';setTimeout(()=>document.getElementById('message').textContent='ÁREA HOSTIL · ELIMINE OS ALVOS',1400)}});
+document.getElementById('start').onclick=()=>{started=true;overlay.style.display='none';if(document.documentElement.requestFullscreen&&innerWidth>700)document.documentElement.requestFullscreen().catch(()=>{});};
+function reload(){if(ammo<30&&reserve>0){let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;updateHUD()}}
+function updateHUD(){document.getElementById('hpfill').style.width=health+'%';document.getElementById('hpnum').textContent=health;document.getElementById('ammo').innerHTML=ammo+' <small>/ '+reserve+'</small>';document.getElementById('left').textContent=bots.filter(b=>b.alive).length}
+let lastShot=0;
+function shoot(now){if(!shooting||now-lastShot<135||ammo<=0)return;lastShot=now;ammo--;updateHUD();const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const origin=player.position.clone().add(new THREE.Vector3(0,1.5,0));const ray=new THREE.Raycaster(origin,dir,0,95);let nearest=null,dist=1e9;for(const b of bots){if(!b.alive)continue;const p=b.mesh.position.clone().add(new THREE.Vector3(0,1.25,0));let d=p.distanceTo(origin);if(d<dist&&ray.ray.distanceToPoint(p)<.72){dist=d;nearest=b}}
+if(nearest){nearest.hp-=34;if(nearest.hp<=0){nearest.alive=false;scene.remove(nearest.mesh);document.getElementById('message').textContent='ALVO ELIMINADO';setTimeout(()=>document.getElementById('message').textContent='ÁREA HOSTIL · ELIMINE OS ALVOS',900)}}
+}
+const mapctx=document.getElementById('mapcanvas').getContext('2d');
+function drawMap(){mapctx.clearRect(0,0,112,112);mapctx.fillStyle='#1b2821';mapctx.fillRect(0,0,112,112);mapctx.strokeStyle='#46584b';mapctx.lineWidth=7;mapctx.beginPath();mapctx.moveTo(56,0);mapctx.lineTo(56,112);mapctx.moveTo(0,56);mapctx.lineTo(112,56);mapctx.stroke();for(let b of bots)if(b.alive){mapctx.fillStyle='#dc7668';mapctx.fillRect(56+b.mesh.position.x/3.2-1.5,56+b.mesh.position.z/3.2-1.5,3,3)}mapctx.fillStyle='#e5eee6';mapctx.beginPath();mapctx.arc(56+player.position.x/3.2,56+player.position.z/3.2,3,0,Math.PI*2);mapctx.fill();mapctx.strokeStyle='#e5eee6';mapctx.beginPath();mapctx.moveTo(56+player.position.x/3.2,56+player.position.z/3.2);mapctx.lineTo(56+player.position.x/3.2+Math.sin(yaw)*9,56+player.position.z/3.2-Math.cos(yaw)*9);mapctx.stroke();}
+let fpsFrames=0,fpsTime=performance.now();function animate(now){requestAnimationFrame(animate);if(!started){renderer.render(scene,camera);return}let dt=Math.min(.04,(now-(animate.last||now))/1000);animate.last=now;fpsFrames++;if(now-fpsTime>1000){document.getElementById('fps').textContent=Math.round(fpsFrames*1000/(now-fpsTime));fpsFrames=0;fpsTime=now}
+let spawnT=Math.min(1,(now-spawnStart)/1350);player.scale.y=.02+.98*(spawnT*spawnT*(3-2*spawnT));\nlet f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-moveY, s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+moveX;let len=Math.hypot(f,s);if(len>1){f/=len;s/=len}let speed=(sprinting||keys.ShiftLeft?8:5.2)*(crouched?.48:1);let dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;player.position.x+=dx;player.position.z+=dz;player.position.x=Math.max(-165,Math.min(165,player.position.x));player.position.z=Math.max(-165,Math.min(165,player.position.z));if(len>.05)player.rotation.y=yaw+Math.atan2(s,f)*.12;
+velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;grounded=true}
+shoot(now);
+// bots slowly approach and fire with 24% probability each 5 sec interval, if nearby
+for(const b of bots){if(!b.alive)continue;let to=player.position.clone().sub(b.mesh.position);let d=to.length();if(d>9&&d<95){to.normalize();b.mesh.position.add(to.multiplyScalar((d>18?1.5:.4)*dt));b.mesh.rotation.y=Math.atan2(to.x,-to.z)}b.cool-=dt;if(b.cool<=0){b.cool=5;if(d<65&&Math.random()<.24){health=Math.max(0,health-7);document.getElementById('hit').style.borderWidth='5px';setTimeout(()=>document.getElementById('hit').style.borderWidth='0',120);updateHUD();if(health<=0){document.getElementById('message').textContent='VOCÊ FOI ELIMINADO · RECARREGUE PARA RECOMEÇAR';started=false;overlay.style.display='flex';document.getElementById('start').textContent='TENTAR NOVAMENTE';health=100;ammo=30;reserve=120;player.position.set(0,0,0);updateHUD()}}}}
+for(let i=loot.length-1;i>=0;i--){if(player.position.distanceTo(loot[i].position)<2){scene.remove(loot[i]);loot.splice(i,1);reserve+=30;updateHUD();document.getElementById('message').textContent='MUNIÇÃO COLETADA';setTimeout(()=>document.getElementById('message').textContent='ÁREA HOSTIL · ELIMINE OS ALVOS',900)}}
+let target=new THREE.Vector3(player.position.x+Math.sin(yaw)*(-5.2),player.position.y+2.4+(crouched?-.35:0),player.position.z-Math.cos(yaw)*(-5.2));camera.position.lerp(target,.16);camera.lookAt(player.position.x+Math.sin(yaw)*2,player.position.y+1.45,player.position.z-Math.cos(yaw)*2);
+camera.fov=aiming?52:67;camera.updateProjectionMatrix();drawMap();renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+updateHUD();
+})();
+</script>
+</body></html>
